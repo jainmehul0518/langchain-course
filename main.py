@@ -28,7 +28,7 @@ def main():
         input_variables=["information"], template=summary_template
     )
 
-    llm = ChatOllama(model="gpt-oss:20b")
+    llm = ChatOllama(model="gemma3:12b")
     chain = summary_prompt_template | llm
     response = chain.invoke(input={"information": information})
     print(response.content)
