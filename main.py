@@ -1,29 +1,32 @@
+from typing import List
+from pydantic import BaseModel, Field
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain.tools import tool
 from langchain_core.messages import HumanMessage
 from langchain_ollama import ChatOllama
-from tavily import TavilyClient
+from langchain_tavily import TavilySearch
 
 load_dotenv()
 
-@tool
-def search(query: str) -> str:
-    """
-    Tool that searches over the internet.
-    Args:
-        query: The query to search for
-    Returns:
-        The search result
-    """
-    print(f'Searching for {query}')
-    return tavily.search(query=query)
+class Source(BaseModel):
+    """Schema for a source used by the agent"""
+    url:str = Field(description="The URL of the source")
+
+class AgentResponse(BaseModel):
+    """Schema for agent response with answer and sources"""
+    answer:str = Field(description="Agent's answer to the query")
+    sources:List[Source] = Field(default_factory=list, description="List of sources used to generate the answer")
 
 
-llm = ChatOllama(model="gpt-oss:20b", num_ctx=8192)
-tools = [search]
-agent = create_agent(model=llm, tools=tools)
-tavily = TavilyClient()
+llm = ChatOllama(model="gpt-oss:20b", num_ctx=16384)
+tools = [TavilySearch()]
+agent = create_agent(
+    model=llm,
+    tools=tools,
+    response_format=AgentResponse,
+    system_prompt="After searching, you must finish by calling the Agent Response Tool. You may not answer in plain text."
+    )
 
 
 def main():
